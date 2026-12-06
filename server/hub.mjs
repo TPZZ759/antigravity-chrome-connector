@@ -1,6 +1,9 @@
 import http from "node:http";
 import { WebSocketServer } from "ws";
 import { ensureConfig, isAllowedOrigin, verifyToken } from "./config.mjs";
+import { appendTrace } from "./flows.mjs";
+
+const HUB_VERSION = "3.0.0";
 
 const cfg = ensureConfig();
 const PORT = Number(process.env.AG_CHROME_PORT || cfg.port);
@@ -18,8 +21,10 @@ let extensionMeta = {
 };
 
 const mcpClients = new Set();
+const clientMeta = new Map(); // ws -> { clientId, connectedAt, leasedTabs: Set<number> }
+let nextClientId = 1;
 let nextHubReqId = 1;
-const pendingRequests = new Map(); // hubReqId -> { client, originalId, timer, action, startedAt }
+const pendingRequests = new Map(); // hubReqId -> { client, clientId, originalId, timer, action, params, startedAt }
 const recentEvents = [];
 
 function recordEvent(entry) {
@@ -35,9 +40,66 @@ function safeSend(ws, obj) {
   return false;
 }
 
+function getClientLeasesSummary() {
+  return Array.from(clientMeta.values()).map((meta) => ({
+    clientId: meta.clientId,
+    connectedAt: meta.connectedAt,
+    leasedTabs: Array.from(meta.leasedTabs),
+  }));
+}
+
+function trackTabLeaseFromRequest(meta, action, params) {
+  if (!meta || !params || typeof params !== "object") return;
+  if (Number.isInteger(params.tabId)) {
+    if (action === "tabs" && params.action === "close") {
+      meta.leasedTabs.delete(params.tabId);
+      for (const other of clientMeta.values()) {
+        other.leasedTabs.delete(params.tabId);
+      }
+    } else {
+      meta.leasedTabs.add(params.tabId);
+    }
+  }
+}
+
+function trackTabLeaseFromResponse(meta, action, params, result) {
+  if (!meta || !result || typeof result !== "object") return;
+  if (action === "tabs" && params?.action === "close") {
+    const closedId = Number.isInteger(result.closedTabId)
+      ? result.closedTabId
+      : Number.isInteger(result.tabId)
+        ? result.tabId
+        : Number.isInteger(params?.tabId)
+          ? params.tabId
+          : null;
+    if (closedId != null) {
+      for (const other of clientMeta.values()) {
+        other.leasedTabs.delete(closedId);
+      }
+    }
+    return;
+  }
+  if (Number.isInteger(result.tabId)) {
+    meta.leasedTabs.add(result.tabId);
+  }
+  if (Number.isInteger(result.tab?.id)) {
+    meta.leasedTabs.add(result.tab.id);
+  }
+  if (action === "tabs" && params?.action === "open" && Number.isInteger(result.id)) {
+    meta.leasedTabs.add(result.id);
+  }
+}
+
 function failAllPending(reason) {
   for (const [hubId, req] of pendingRequests.entries()) {
     clearTimeout(req.timer);
+    appendTrace({
+      clientId: req.clientId,
+      action: req.action,
+      ok: false,
+      latencyMs: Date.now() - req.startedAt,
+      error: reason,
+    });
     safeSend(req.client, {
       type: "response",
       id: req.originalId,
@@ -51,6 +113,7 @@ function failAllPending(reason) {
 function broadcastHubStatus() {
   const payload = {
     type: "hub_status",
+    version: HUB_VERSION,
     extensionConnected: Boolean(extensionSocket && extensionSocket.readyState === extensionSocket.OPEN),
     extensionMeta,
     clientCount: mcpClients.size,
@@ -70,6 +133,7 @@ const server = http.createServer((req, res) => {
     res.end(
       JSON.stringify({
         ok: true,
+        version: HUB_VERSION,
         pid: process.pid,
         port: PORT,
         extensionConnected: extConnected,
@@ -137,7 +201,12 @@ wss.on("connection", (ws, _req, role, origin) => {
       state: null,
     };
     recordEvent({ kind: "extension_connected", extensionId: extensionMeta.extensionId });
-    safeSend(ws, { type: "welcome", hubPid: process.pid, clientCount: mcpClients.size });
+    safeSend(ws, {
+      type: "welcome",
+      version: HUB_VERSION,
+      hubPid: process.pid,
+      clientCount: mcpClients.size,
+    });
     broadcastHubStatus();
 
     ws.on("message", (raw) => {
@@ -174,10 +243,28 @@ wss.on("connection", (ws, _req, role, origin) => {
         clearTimeout(reqEntry.timer);
         pendingRequests.delete(msg.id);
         const latencyMs = Date.now() - reqEntry.startedAt;
+        const ok = Boolean(msg.ok);
+
+        const cMeta = clientMeta.get(reqEntry.client);
+        if (ok && cMeta) {
+          trackTabLeaseFromResponse(cMeta, reqEntry.action, reqEntry.params, msg.result);
+        }
+
+        appendTrace({
+          clientId: reqEntry.clientId,
+          action: reqEntry.action,
+          ok,
+          latencyMs,
+          detail: Number.isInteger(reqEntry.params?.tabId)
+            ? { tabId: reqEntry.params.tabId }
+            : undefined,
+          error: ok ? undefined : msg.error || "Unknown browser extension error",
+        });
+
         safeSend(reqEntry.client, {
           type: "response",
           id: reqEntry.originalId,
-          ok: Boolean(msg.ok),
+          ok,
           result: msg.result,
           error: msg.error,
           latencyMs,
@@ -202,9 +289,20 @@ wss.on("connection", (ws, _req, role, origin) => {
   }
 
   // role === "client" (Antigravity MCP stdio server instance)
+  const clientId = `cli_${nextClientId++}`;
+  const meta = {
+    clientId,
+    connectedAt: Date.now(),
+    leasedTabs: new Set(),
+  };
   mcpClients.add(ws);
+  clientMeta.set(ws, meta);
+  recordEvent({ kind: "client_connected", clientId });
+
   safeSend(ws, {
     type: "hub_status",
+    version: HUB_VERSION,
+    clientId,
     extensionConnected: Boolean(
       extensionSocket && extensionSocket.readyState === extensionSocket.OPEN,
     ),
@@ -234,14 +332,17 @@ wss.on("connection", (ws, _req, role, origin) => {
         id: msg.id,
         ok: true,
         result: {
+          version: HUB_VERSION,
           hubPid: process.pid,
           host: HOST,
           port: PORT,
+          clientId: meta.clientId,
           extensionConnected: Boolean(
             extensionSocket && extensionSocket.readyState === extensionSocket.OPEN,
           ),
           extensionMeta,
           clientCount: mcpClients.size,
+          clients: getClientLeasesSummary(),
           recentEvents: recentEvents.slice(-15),
         },
       });
@@ -260,37 +361,54 @@ wss.on("connection", (ws, _req, role, origin) => {
         return;
       }
 
+      const params = msg.params || {};
+      trackTabLeaseFromRequest(meta, msg.action, params);
+
       const hubId = `h_${nextHubReqId++}`;
+      const startedAt = Date.now();
       const timeoutMs = Math.min(Math.max(Number(msg.timeoutMs) || 35000, 1000), 180000);
       const timer = setTimeout(() => {
         pendingRequests.delete(hubId);
+        const errMsg = `Timed out after ${timeoutMs}ms waiting for Chrome extension on action '${msg.action}'`;
+        appendTrace({
+          clientId: meta.clientId,
+          action: msg.action,
+          ok: false,
+          latencyMs: Date.now() - startedAt,
+          error: errMsg,
+        });
         safeSend(ws, {
           type: "response",
           id: msg.id,
           ok: false,
-          error: `Timed out after ${timeoutMs}ms waiting for Chrome extension on action '${msg.action}'`,
+          error: errMsg,
         });
       }, timeoutMs);
 
       pendingRequests.set(hubId, {
         client: ws,
+        clientId: meta.clientId,
         originalId: msg.id,
         timer,
         action: msg.action,
-        startedAt: Date.now(),
+        params,
+        startedAt,
       });
 
       safeSend(extensionSocket, {
         type: "request",
         id: hubId,
+        clientId: meta.clientId,
         action: msg.action,
-        params: msg.params || {},
+        params,
       });
     }
   });
 
   ws.on("close", () => {
     mcpClients.delete(ws);
+    clientMeta.delete(ws);
+    recordEvent({ kind: "client_disconnected", clientId: meta.clientId });
     for (const [hubId, req] of pendingRequests.entries()) {
       if (req.client === ws) {
         clearTimeout(req.timer);
@@ -313,7 +431,9 @@ server.on("error", (err) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.error(`[antigravity-chrome-hub] listening on ws://${HOST}:${PORT} (pid=${process.pid})`);
+  console.error(
+    `[antigravity-chrome-hub] v${HUB_VERSION} listening on ws://${HOST}:${PORT} (pid=${process.pid})`,
+  );
 });
 
 function shutdown() {

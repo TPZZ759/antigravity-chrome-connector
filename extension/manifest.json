@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Antigravity Chrome Connector",
-  "version": "2.0.0",
-  "description": "Ultra-fast browser automation, cross-frame DOM snapshots, Set-of-Marks visual annotations, batched actions, and on-demand CDP bridge for Google Antigravity.",
+  "version": "3.0.0",
+  "description": "Ultra-fast browser automation with Closed Shadow DOM, Self-Healing Refs, WebMCP, Prompt-Injection Firewall, Zero-Focus-Steal Background Mode, and Flows for Google Antigravity.",
   "permissions": [
     "tabs",
     "tabGroups",
@@ -12,7 +12,8 @@
     "alarms",
     "sidePanel",
     "debugger",
-    "cookies"
+    "cookies",
+    "downloads"
   ],
   "host_permissions": [
     "<all_urls>"

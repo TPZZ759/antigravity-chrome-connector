@@ -12,7 +12,10 @@
         <div class="brand">
           <div class="logo-dot" id="statusDot"></div>
           <div>
-            <h1>Antigravity</h1>
+            <div class="brand-title">
+              <h1>Antigravity</h1>
+              <span class="version-badge" id="versionBadge">v3.0</span>
+            </div>
             <div class="subtitle" id="statusSubtitle">Connecting…</div>
           </div>
         </div>
@@ -37,10 +40,29 @@
             <span class="metric-value" id="clientsText">0</span>
           </div>
         </div>
+        <div id="shieldBadge" class="shield-pill hidden" title="Prompt-injection attempts flagged or sanitized">
+          <span class="shield-icon" aria-hidden="true">🛡</span>
+          <span id="shieldText">Shield: 0 blocked</span>
+        </div>
         <div class="hero-buttons">
           <button id="pauseBtn" class="btn btn-primary">Pause Agent</button>
+          <button id="recordBtn" class="btn btn-ghost" title="Record user steps into a replayable flow">
+            <span class="rec-dot" id="recDot" aria-hidden="true"></span>
+            <span id="recordBtnText">Record Flow</span>
+          </button>
           <button id="detachCdpBtn" class="btn btn-ghost hidden">Detach CDP (<span id="cdpCount">0</span>)</button>
         </div>
+      </section>
+
+      <section class="card confirm-card hidden" id="confirmCard" aria-live="polite">
+        <div class="confirm-header">
+          <div class="confirm-title">
+            <span class="confirm-icon" aria-hidden="true">⚠</span>
+            <span>Approval Required</span>
+          </div>
+          <span class="confirm-count" id="confirmCount">0</span>
+        </div>
+        <div id="confirmList" class="confirm-list"></div>
       </section>
 
       <section class="card">
@@ -65,6 +87,34 @@
             </span>
             <input type="checkbox" id="evalToggle" />
           </label>
+          <label class="toggle-row">
+            <span>
+              <strong>Prompt-Injection Firewall</strong>
+              <small>Sanitize hidden DOM, invisible Unicode &amp; flag attacks</small>
+            </span>
+            <input type="checkbox" id="firewallToggle" />
+          </label>
+          <label class="toggle-row">
+            <span>
+              <strong>Confirm High-Risk Actions</strong>
+              <small>Ask before Pay, Checkout, Delete, or password fills</small>
+            </span>
+            <input type="checkbox" id="confirmToggle" />
+          </label>
+          <label class="toggle-row">
+            <span>
+              <strong>Background Mode (No Focus Steal)</strong>
+              <small>Capture background tabs without yanking focus</small>
+            </span>
+            <input type="checkbox" id="noFocusStealToggle" />
+          </label>
+          <label class="toggle-row">
+            <span>
+              <strong>Auto Micro-Diff</strong>
+              <small>Return tiny DOM diffs after every click/type</small>
+            </span>
+            <input type="checkbox" id="microDiffToggle" />
+          </label>
         </div>
       </section>
 
@@ -75,7 +125,7 @@
         </div>
         <form id="domainForm" class="inline-form">
           <input id="domainInput" type="text" placeholder="e.g. bank.com or 1password.com" />
-          <button type="submit" class="btn btn-small">Add</button>
+          <button type="submit" class="btn btn-primary btn-small">Add</button>
         </form>
         <div id="domainList" class="chip-list"></div>
       </section>

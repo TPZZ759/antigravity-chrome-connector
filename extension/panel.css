@@ -50,11 +50,28 @@ body {
   gap: 10px;
 }
 
+.brand-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .brand h1 {
   margin: 0;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
+}
+
+.version-badge {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(99, 102, 241, 0.18);
+  color: #a5b4fc;
+  border: 1px solid rgba(99, 102, 241, 0.35);
 }
 
 .subtitle {
@@ -69,6 +86,7 @@ body {
   background: var(--red);
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.6);
   transition: all 180ms ease;
+  flex-shrink: 0;
 }
 
 .logo-dot.online {
@@ -111,7 +129,7 @@ body {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 9px;
 }
 
 .metric {
@@ -135,24 +153,55 @@ body {
   margin-top: 2px;
 }
 
+.shield-pill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 9px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  background: rgba(245, 158, 11, 0.12);
+  border: 1px solid rgba(245, 158, 11, 0.38);
+  color: #fcd34d;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.shield-icon {
+  font-size: 12px;
+  line-height: 1;
+}
+
 .hero-buttons {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 7px;
 }
 
 .btn {
   flex: 1;
+  min-width: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
   border: none;
   border-radius: 9px;
-  padding: 8px 12px;
+  padding: 8px 10px;
   font-weight: 600;
   font-size: 12px;
   cursor: pointer;
-  transition: background 140ms ease, transform 80ms ease;
+  transition: background 140ms ease, border-color 140ms ease, transform 80ms ease;
 }
 
 .btn:active {
   transform: scale(0.98);
+}
+
+.btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .btn-primary {
@@ -179,6 +228,63 @@ body {
   background: #24304a;
 }
 
+.btn-recording {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+}
+
+.btn-recording:hover {
+  background: rgba(239, 68, 68, 0.24);
+}
+
+.rec-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--red);
+  opacity: 0.7;
+  flex-shrink: 0;
+}
+
+.btn-recording .rec-dot {
+  opacity: 1;
+  box-shadow: 0 0 8px rgba(239, 68, 68, 0.85);
+  animation: recPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes recPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.3);
+    opacity: 0.45;
+  }
+}
+
+.btn-approve {
+  background: var(--green);
+  color: #052e16;
+}
+
+.btn-approve:hover {
+  background: #34d399;
+}
+
+.btn-deny {
+  background: rgba(239, 68, 68, 0.16);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.45);
+}
+
+.btn-deny:hover {
+  background: var(--red);
+  color: white;
+}
+
 .btn-small {
   flex: 0 0 auto;
   padding: 6px 10px;
@@ -187,6 +293,114 @@ body {
 
 .hidden {
   display: none !important;
+}
+
+/* Pending Human-in-the-Loop Approval Banner */
+.confirm-card {
+  background: linear-gradient(180deg, rgba(245, 158, 11, 0.13) 0%, rgba(239, 68, 68, 0.09) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  box-shadow: 0 0 18px rgba(245, 158, 11, 0.12);
+}
+
+.confirm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.confirm-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #fbbf24;
+}
+
+.confirm-icon {
+  font-size: 13px;
+  line-height: 1;
+}
+
+.confirm-count {
+  min-width: 20px;
+  text-align: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.25);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.confirm-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.confirm-item {
+  background: rgba(11, 15, 25, 0.72);
+  border: 1px solid rgba(245, 158, 11, 0.28);
+  border-radius: 9px;
+  padding: 8px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.confirm-item-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.confirm-action {
+  background: rgba(239, 68, 68, 0.2);
+  color: #fca5a5;
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.confirm-risk {
+  font-size: 11px;
+  font-weight: 600;
+  color: #fcd34d;
+}
+
+.confirm-summary {
+  font-size: 12px;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.confirm-url {
+  font-size: 10.5px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.confirm-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.confirm-actions .btn {
+  padding: 6px 10px;
+  font-size: 11px;
 }
 
 .section-header {
@@ -245,7 +459,7 @@ body {
 .toggles {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
 }
 
 .toggle-row {
@@ -259,6 +473,12 @@ body {
 .toggle-row span {
   display: flex;
   flex-direction: column;
+  min-width: 0;
+}
+
+.toggle-row strong {
+  font-size: 12px;
+  font-weight: 600;
 }
 
 .toggle-row small {
@@ -269,6 +489,7 @@ body {
 .toggle-row input[type="checkbox"] {
   width: 17px;
   height: 17px;
+  flex-shrink: 0;
   accent-color: var(--accent);
   cursor: pointer;
 }

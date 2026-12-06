@@ -8,6 +8,8 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const PROJECT_ROOT = path.resolve(__dirname, "..");
 export const CONFIG_DIR = path.join(os.homedir(), ".antigravity-chrome");
 export const CONFIG_PATH = path.join(CONFIG_DIR, "config.json");
+export const FLOWS_DIR = path.join(CONFIG_DIR, "flows");
+export const TRACES_DIR = path.join(CONFIG_DIR, "traces");
 export const EXTENSION_BRIDGE_CONFIG_PATH = path.join(
   PROJECT_ROOT,
   "extension",
@@ -16,6 +18,7 @@ export const EXTENSION_BRIDGE_CONFIG_PATH = path.join(
 
 export const DEFAULT_HOST = "127.0.0.1";
 export const DEFAULT_PORT = 18792;
+export const DEFAULT_CDP_PORT = Number(process.env.AG_CDP_PORT || 9222);
 
 export function ensureConfig() {
   fs.mkdirSync(CONFIG_DIR, { recursive: true });
@@ -25,7 +28,7 @@ export function ensureConfig() {
       const parsed = JSON.parse(fs.readFileSync(CONFIG_PATH, "utf8"));
       if (parsed && typeof parsed.token === "string" && parsed.token.length >= 32) {
         cfg = {
-          version: 2,
+          version: 3,
           host: DEFAULT_HOST,
           port: Number.isInteger(parsed.port) ? parsed.port : DEFAULT_PORT,
           token: parsed.token,
@@ -38,7 +41,7 @@ export function ensureConfig() {
 
   if (!cfg) {
     cfg = {
-      version: 2,
+      version: 3,
       host: DEFAULT_HOST,
       port: DEFAULT_PORT,
       token: crypto.randomBytes(32).toString("hex"),

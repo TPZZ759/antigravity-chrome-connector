@@ -228,6 +228,7 @@ function parseToolJson(mcpResp) {
 try {
   console.log("=== 1. Syntax, Manifest v3.0.0, Package & Secret Hygiene Checks ===");
   const jsFiles = [
+    "bin/cli.mjs",
     "server/config.mjs",
     "server/flows.mjs",
     "server/cdp-fallback.mjs",
@@ -236,6 +237,7 @@ try {
     "scripts/init-config.mjs",
     "scripts/generate-icons.mjs",
     "scripts/setup.mjs",
+    "scripts/pack-cws.mjs",
     "scripts/verify.mjs",
     "extension/content-engine.js",
     "extension/background.js",
@@ -246,7 +248,18 @@ try {
     assert.ok(fs.existsSync(full), `Missing file: ${rel}`);
     const chk = spawnSync(process.execPath, ["--check", full], { encoding: "utf8" });
     assert.equal(chk.status, 0, `Syntax error in ${rel}: ${chk.stderr}`);
+    if (rel.startsWith("extension/")) {
+      const src = fs.readFileSync(full, "utf8");
+      assert.ok(!/\bnew\s+Function\s*\(/.test(src), `MV3 CSP violation: new Function() in ${rel}`);
+      assert.ok(!/\beval\s*\(/.test(src), `MV3 CSP violation: eval() in ${rel}`);
+    }
   }
+
+  const cliVer = spawnSync(process.execPath, [path.join(ROOT, "bin", "cli.mjs"), "--version"], {
+    encoding: "utf8",
+  });
+  assert.equal(cliVer.status, 0, `CLI --version failed: ${cliVer.stderr}`);
+  assert.equal(cliVer.stdout.trim(), "3.0.0");
 
   const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
   assert.equal(pkg.version, "3.0.0", `Expected package.json version 3.0.0, got ${pkg.version}`);
@@ -255,6 +268,10 @@ try {
   const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
   assert.equal(manifest.manifest_version, 3);
   assert.equal(manifest.version, "3.0.0", `Expected manifest version 3.0.0, got ${manifest.version}`);
+  assert.ok(
+    manifest.description.length <= 132,
+    `CWS manifest description exceeds 132 chars (${manifest.description.length})`,
+  );
   for (const perm of ["downloads", "debugger", "scripting", "tabs", "tabGroups"]) {
     assert.ok(manifest.permissions.includes(perm), `Manifest missing permission: ${perm}`);
   }
@@ -268,7 +285,7 @@ try {
     gitignore.includes("extension/bridge.config.json"),
     ".gitignore must exclude extension/bridge.config.json",
   );
-  console.log("PASS: All 12 JS/MJS files, MV3 manifest v3.0.0, permissions, icons, package.json, and .gitignore verified.");
+  console.log("PASS: All 14 JS/MJS files, MV3 manifest v3.0.0, CSP hygiene, CLI, permissions, icons, package.json, and .gitignore verified.");
 
   console.log("=== 2. Unit Tests: server/flows.mjs ===");
   process.env.AG_CHROME_FLOWS_DIR = tmpFlowsDir;
@@ -407,7 +424,56 @@ try {
     { Origin: "chrome-extension://abcdefghijklmnop" },
     401,
   );
-  console.log("PASS: Hub v3.0.0 health check, CSWSH Origin rejection (403), and token rejection (401) verified.");
+
+  // Verify 6-digit single-use pairing flow (CWS onboarding)
+  const pairStartNoAuth = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/start`, { method: "POST" });
+  assert.equal(pairStartNoAuth.status, 401);
+  const pairStartEvil = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/start`, {
+    method: "POST",
+    headers: { Origin: "https://evil.example", Authorization: `Bearer ${TEST_TOKEN}` },
+  });
+  assert.equal(pairStartEvil.status, 403);
+  const pairStartOk = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/start`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${TEST_TOKEN}` },
+  });
+  assert.equal(pairStartOk.status, 200);
+  const pairInfo = await pairStartOk.json();
+  assert.match(pairInfo.code, /^\d{3}-\d{3}$/);
+
+  const pairEvilExchange = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/exchange`, {
+    method: "POST",
+    headers: { Origin: "https://evil.example", "Content-Type": "application/json" },
+    body: JSON.stringify({ code: pairInfo.code }),
+  });
+  assert.equal(pairEvilExchange.status, 403);
+
+  const pairWrongCode = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/exchange`, {
+    method: "POST",
+    headers: { Origin: "chrome-extension://abcdefghijklmnop", "Content-Type": "application/json" },
+    body: JSON.stringify({ code: "000-000" === pairInfo.code ? "999-999" : "000-000" }),
+  });
+  assert.equal(pairWrongCode.status, 401);
+
+  const pairGood = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/exchange`, {
+    method: "POST",
+    headers: { Origin: "chrome-extension://abcdefghijklmnop", "Content-Type": "application/json" },
+    body: JSON.stringify({ code: pairInfo.code }),
+  });
+  assert.equal(pairGood.status, 200);
+  const paired = await pairGood.json();
+  assert.equal(paired.ok, true);
+  assert.equal(paired.token, TEST_TOKEN);
+
+  // Confirm single-use invalidation
+  const pairReplay = await fetch(`http://127.0.0.1:${TEST_PORT}/pair/exchange`, {
+    method: "POST",
+    headers: { Origin: "chrome-extension://abcdefghijklmnop", "Content-Type": "application/json" },
+    body: JSON.stringify({ code: pairInfo.code }),
+  });
+  assert.equal(pairReplay.status, 401);
+
+  console.log("PASS: Hub v3.0.0 health check, CSWSH Origin rejection (403), token rejection (401), and 6-digit single-use pairing verified.");
 
   console.log("=== 5. End-to-End: 2 Concurrent MCP Clients + Mock v3 Extension (All 27 Tools) ===");
   const c1 = spawnMcpClient({

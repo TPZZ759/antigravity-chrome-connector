@@ -1,22 +1,50 @@
 {
   "name": "antigravity-chrome-connector",
   "version": "3.0.0",
-  "description": "Ultra-fast Manifest V3 Chrome Extension, shared localhost WebSocket Hub, and MCP Server for Google Antigravity — cross-frame iframes, Set-of-Marks visual annotations, diff snapshots, AXTree, WebMCP, reusable flows, direct-CDP hybrid fallback, and batched execution.",
+  "description": "27-tool Chrome and Brave MV3 extension and local MCP server for AI agents with Closed Shadow DOM, self-healing refs, WebMCP, replayable flows, Set-of-Marks v2, and a prompt-injection firewall.",
   "type": "module",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/TPZZ759/antigravity-chrome-connector.git"
+  },
+  "homepage": "https://github.com/TPZZ759/antigravity-chrome-connector#readme",
+  "bugs": {
+    "url": "https://github.com/TPZZ759/antigravity-chrome-connector/issues"
+  },
+  "bin": {
+    "antigravity-chrome-connector": "bin/cli.mjs",
+    "antigravity-chrome": "bin/cli.mjs"
+  },
+  "files": [
+    "bin/",
+    "server/",
+    "skills/",
+    "scripts/setup.mjs",
+    "scripts/init-config.mjs",
+    "scripts/generate-icons.mjs",
+    "README.md",
+    "PRIVACY.md",
+    "LICENSE"
+  ],
   "keywords": [
     "antigravity",
     "chrome-extension",
+    "brave",
     "mcp",
+    "webmcp",
     "model-context-protocol",
     "browser-automation",
     "cdp",
-    "ai-agent"
+    "ai-agent",
+    "prompt-injection"
   ],
   "scripts": {
     "init": "node scripts/init-config.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "setup": "node scripts/setup.mjs",
+    "pair": "node bin/cli.mjs pair",
+    "pack:cws": "node scripts/pack-cws.mjs",
     "hub": "node server/hub.mjs",
     "mcp": "node server/mcp-server.mjs",
     "verify": "node scripts/verify.mjs",

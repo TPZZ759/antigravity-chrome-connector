@@ -2790,48 +2790,24 @@ async function handleAction(action, params = {}, ctx = {}) {
       );
     }
     const tab = await resolveTargetTab(params.tabId);
-    if (params.trusted) {
-      const res = await withEphemeralCdp(
-        tab.id,
-        () =>
-          sendCdp(tab.id, "Runtime.evaluate", {
-            expression: params.expression,
-            returnByValue: true,
-            awaitPromise: true,
-          }),
-        { keepDebugger: params.keepDebugger },
-      );
-      if (res.exceptionDetails) {
-        throw new Error(
-          res.exceptionDetails.exception?.description ||
-            res.exceptionDetails.text ||
-            "Evaluation exception",
-        );
-      }
-      return { tabId: tab.id, trusted: true, value: res.result?.value };
-    }
-    const execRes = await chrome.scripting.executeScript({
-      target: { tabId: tab.id, frameIds: [params.frameId ?? 0] },
-      world: "MAIN",
-      func: async (expr) => {
-        try {
-          const fn = new Function(`return (${expr});`);
-          const val = await fn();
-          return { ok: true, value: val === undefined ? null : JSON.parse(JSON.stringify(val)) };
-        } catch (err) {
-          return { ok: false, error: err instanceof Error ? err.message : String(err) };
-        }
-      },
-      args: [params.expression],
-    });
-    const r = execRes?.[0]?.result;
-    if (!r) throw new Error("Eval returned empty result");
-    if (!r.ok) {
+    const res = await withEphemeralCdp(
+      tab.id,
+      () =>
+        sendCdp(tab.id, "Runtime.evaluate", {
+          expression: params.expression,
+          returnByValue: true,
+          awaitPromise: true,
+        }),
+      { keepDebugger: params.keepDebugger },
+    );
+    if (res.exceptionDetails) {
       throw new Error(
-        `${r.error} (Hint: if blocked by page Content-Security-Policy, retry browser_eval with trusted: true)`,
+        res.exceptionDetails.exception?.description ||
+          res.exceptionDetails.text ||
+          "Evaluation exception",
       );
     }
-    return { tabId: tab.id, value: r.value };
+    return { tabId: tab.id, trusted: true, value: res.result?.value };
   }
 
   if (action === "storage") {
@@ -2993,6 +2969,39 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
       await saveSettings(msg.patch);
       if (reconnectNeeded) connectWs(true);
       sendResponse({ ok: true, state: getPublicState() });
+      return;
+    }
+    if (msg.type === "ag_pair") {
+      try {
+        const wsUrl = String(msg.wsUrl || settings.wsUrl || DEFAULT_SETTINGS.wsUrl).trim();
+        const code = String(msg.code || "").trim();
+        if (!code) {
+          sendResponse({ ok: false, error: "Enter the 6-digit pairing code." });
+          return;
+        }
+        const httpBase = wsUrl.replace(/^wss:/i, "https:").replace(/^ws:/i, "http:").replace(/\/+$/, "");
+        const resp = await fetch(`${httpBase}/pair/exchange`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code }),
+        });
+        const data = await resp.json().catch(() => ({}));
+        if (!resp.ok || !data?.ok || !data?.token) {
+          sendResponse({ ok: false, error: data?.error || `Pairing failed (HTTP ${resp.status})` });
+          return;
+        }
+        await saveSettings({ wsUrl: data.wsUrl || wsUrl, token: data.token });
+        connectWs(true);
+        sendResponse({ ok: true, token: data.token, state: getPublicState() });
+      } catch (err) {
+        sendResponse({
+          ok: false,
+          error:
+            err instanceof Error
+              ? `${err.message}. Make sure the local Hub is running (npx antigravity-chrome-connector pair).`
+              : String(err),
+        });
+      }
       return;
     }
     if (msg.type === "ag_reconnect") {

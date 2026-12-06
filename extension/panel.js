@@ -15,6 +15,11 @@ const els = {
   confirmCard: document.getElementById("confirmCard"),
   confirmCount: document.getElementById("confirmCount"),
   confirmList: document.getElementById("confirmList"),
+  pairCard: document.getElementById("pairCard"),
+  pairForm: document.getElementById("pairForm"),
+  pairCodeInput: document.getElementById("pairCodeInput"),
+  pairSubmitBtn: document.getElementById("pairSubmitBtn"),
+  pairStatus: document.getElementById("pairStatus"),
   openSidePanelBtn: document.getElementById("openSidePanelBtn"),
   reconnectBtn: document.getElementById("reconnectBtn"),
   scopeControl: document.getElementById("scopeControl"),
@@ -195,6 +200,15 @@ function render(state) {
     els.detachCdpBtn.classList.add("hidden");
   }
 
+  // Show 6-digit pairing card automatically when no auth token is configured yet
+  if (els.pairCard) {
+    if (!state.tokenSet) {
+      els.pairCard.classList.remove("hidden");
+    } else {
+      els.pairCard.classList.add("hidden");
+    }
+  }
+
   // Pending Human-in-the-Loop confirmations
   renderPendingConfirmations(state.pendingConfirmations || []);
 
@@ -333,6 +347,35 @@ els.noFocusStealToggle.addEventListener("change", () => {
 els.microDiffToggle.addEventListener("change", () => {
   updateSettings({ autoMicroDiff: els.microDiffToggle.checked });
 });
+
+if (els.pairForm) {
+  els.pairForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const code = (els.pairCodeInput?.value || "").trim();
+    const wsUrl = (els.wsUrlInput?.value || "").trim();
+    if (!code) return;
+    if (els.pairSubmitBtn) els.pairSubmitBtn.disabled = true;
+    if (els.pairStatus) {
+      els.pairStatus.textContent = "Pairing…";
+      els.pairStatus.className = "pair-status";
+    }
+    sendRuntimeMessage({ type: "ag_pair", code, wsUrl }, (res) => {
+      if (els.pairSubmitBtn) els.pairSubmitBtn.disabled = false;
+      if (res?.ok) {
+        if (els.pairCodeInput) els.pairCodeInput.value = "";
+        if (res.token && els.tokenInput) els.tokenInput.value = res.token;
+        if (els.pairStatus) {
+          els.pairStatus.textContent = "Paired! Connecting…";
+          els.pairStatus.className = "pair-status ok";
+        }
+        if (res.state) render(res.state);
+      } else if (els.pairStatus) {
+        els.pairStatus.textContent = res?.error || "Pairing failed.";
+        els.pairStatus.className = "pair-status err";
+      }
+    });
+  });
+}
 
 els.domainForm.addEventListener("submit", (e) => {
   e.preventDefault();

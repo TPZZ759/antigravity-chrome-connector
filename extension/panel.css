@@ -620,3 +620,40 @@ input[type="password"]:focus {
   display: flex;
   gap: 6px;
 }
+
+.pair-card {
+  border-color: rgba(99, 102, 241, 0.45);
+  background: linear-gradient(180deg, rgba(99, 102, 241, 0.12), rgba(19, 26, 42, 0.96));
+}
+
+.pair-hint {
+  margin: 0 0 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pair-hint code {
+  color: #c7d2fe;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+}
+
+#pairCodeInput {
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  letter-spacing: 0.14em;
+  font-weight: 700;
+  text-align: center;
+}
+
+.pair-status {
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.pair-status.ok {
+  color: #6ee7b7;
+}
+
+.pair-status.err {
+  color: #fca5a5;
+}

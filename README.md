@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/hero-banner.jpg" alt="Antigravity Chrome Connector v3.0 — 27-Tool AI Browser Bridge" width="100%" />
+  <img src="assets/hero-banner.jpg" alt="Antigravity Chrome Connector v3.0 banner" width="100%" />
 </p>
 
 <p align="center">
@@ -7,96 +7,119 @@
   <img src="https://img.shields.io/badge/MCP_Tools-27-10b981?style=for-the-badge" alt="27 MCP Tools" />
   <img src="https://img.shields.io/badge/Chrome_%26_Brave-MV3-7c3aed?style=for-the-badge" alt="Chrome and Brave MV3" />
   <img src="https://img.shields.io/badge/WebMCP-Ready-0891b2?style=for-the-badge" alt="WebMCP Ready" />
+  <a href="PRIVACY.md"><img src="https://img.shields.io/badge/100%25_Local-127.0.0.1-0f172a?style=for-the-badge" alt="100 percent local" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-475569?style=for-the-badge" alt="MIT License" /></a>
 </p>
 
-# Antigravity Chrome Connector `v3.0.0`
+# Antigravity Chrome Connector v3.0.0
 
-**An ultra-fast, banner-free Manifest V3 Chrome & Brave extension + shared localhost Hub + 27-tool MCP server built to give AI agents real-browser superpowers** — designed for **Google Antigravity**, **Claude Code**, and **Cursor**.
+Antigravity Chrome Connector is a Manifest V3 extension for Chrome and Brave paired with a local WebSocket hub and a 27-tool Model Context Protocol server. It works with Google Antigravity, Claude Code, and Cursor.
 
-Instead of spinning up logged-out headless browsers or burning tens of thousands of tokens on raw HTML and pixel loops, **Antigravity Chrome Connector v3.0** plugs directly into your real logged-in Chrome or Brave session at **~1 ms local bridge latency** — with **Closed Shadow DOM piercing**, **self-healing semantic refs**, **native WebMCP support**, **replayable flows**, **Set-of-Marks v2 visual overlays**, **zero-focus-steal background captures**, and a built-in **Prompt-Injection Firewall + Human-in-the-Loop Approval Gate**.
+The bridge connects directly to your existing logged-in browser profile at roughly 1 ms local round-trip latency. Standard reading, clicks, typing, and viewport screenshots run without attaching `chrome.debugger`, so you do not see the debugging infobar during normal browsing.
 
----
+## Visual tour
 
-## Visual Tour
+### Set-of-Marks v2 live overlay
 
-### Set-of-Marks v2 Live Overlay (`browser_screenshot(annotate=true)`)
-Role color-coded, collision-free `[ref]` pills rendered directly over live interactive controls (buttons in **indigo**, links in **cyan**, inputs in **emerald**, selects/checkboxes in **amber**) — across both the main frame and accessible `<iframe>`s — and cleaned up immediately after capture.
-
-<p align="center">
-  <img src="assets/som-v2-demo.png" alt="Set-of-Marks v2 Live Overlay Demo" width="100%" />
-</p>
-
-### Live Extension Control Panel (Popup & Side Panel)
-Real-time control over every connected AI session: **1-click Pause kill switch**, **Macro Flow Recorder**, live **Shield** prompt-injection counter, inline **Approve / Deny** confirmation gate for high-risk actions, **Tab Control Scope**, **Protected Domains**, and millisecond-stamped **Live Activity** logs.
+`browser_screenshot(annotate=true)` draws role-colored `[ref]` badges over visible controls in both the main frame and accessible iframes, avoids badge collisions, and removes the overlay right after capture. Buttons use indigo, links use cyan, text inputs use green, and selects or checkboxes use amber.
 
 <p align="center">
-  <img src="assets/control-panel.png" alt="Antigravity Chrome Connector v3.0 Control Panel" width="380" />
+  <img src="assets/som-v2-demo.png" alt="Set-of-Marks v2 live overlay" width="100%" />
 </p>
 
----
+### Extension popup and side panel
 
-## What It Can Do
+The control panel shows connection status, latency, active agent count, a prompt-injection shield counter, a macro flow recorder, an inline Approve or Deny banner for high-risk actions, tab scope controls, a Protected Domains list, and live action logs.
 
-### 1. See & Understand Modern Web Apps (Without Token Bloat)
-- **Closed Shadow DOM + Cross-Frame Iframes:** Uses Chromium's privileged `chrome.dom.openOrClosedShadowRoot()` API to pierce `mode: "closed"` Web Components and indexes subframes as `[f<frameId>:<ref>]` — zero `chrome.debugger` banner required.
-- **Zero-Cost Self-Healing Refs:** Every `[ref]` stores a semantic fingerprint (`role`, `label`, `testId`, `id`, `name`, `placeholder`, container context). If React, Vue, or Lit remounts a component between turns, actions automatically self-heal in `<3 ms` instead of failing with stale-element errors.
-- **Container-Scoped Context & Rich ARIA States:** Automatically disambiguates duplicate buttons (e.g., `[ctx: "edge-gateway-v3"] [10] button "Restart"`) and surfaces `required`, `readonly`, `invalid`, `busy`, `pressed`, `current`, `covered`, and `file-input` states.
-- **Clean Markdown Reader (`browser_read_page(mode="markdown")`):** Readability-style main-content extraction converts articles, docs, code blocks, links, and tables into crisp Markdown — cutting reading tokens by **60–80%** compared to raw text dumps.
-- **Accessibility Tree Mode (`mode="axtree"`) + Auto Micro-Diffs:** Switch `browser_snapshot` to `mode="axtree"` for Canvas apps, Google Docs, or virtualized UIs, and enable **Auto Micro-Diff** to return tiny `+added`/`-removed` DOM deltas inside mutating actions without burning an extra turn.
+<p align="center">
+  <img src="assets/control-panel.png" alt="Antigravity Chrome Connector v3.0 control panel" width="380" />
+</p>
 
-### 2. Act Deterministically — From Native WebMCP to Replayable Flows
-- **WebMCP-First Discovery & Invocation (`browser_webmcp`):** Automatically detects sites exposing native WebMCP tools (`navigator.modelContext` / `document.modelContext` or declarative HTML `<form toolname="...">`) during snapshots and invokes them directly with typed JSON arguments.
-- **"Browse Once, Replay Forever" (`browser_flow` & `browser_fetch`):** Record clicks directly from the extension (**Record Flow**) or save multi-step `browser_batch` workflows and discovered JSON/GraphQL endpoints (`browser_network(action="discover")`) into reusable local flows with `{{param}}` interpolation. Execute authenticated same-origin API requests directly inside the tab via `browser_fetch` in `<20 ms`.
-- **Single-Round-Trip Batching (`browser_batch`):** Chain up to **30 steps** (`type`, `click`, `hover`, `drag`, `select`, `press_key`, `scroll`, `wait`, `navigate`, `assert_text`, `assert_url`) with smart mutation-driven settle and a compact final snapshot in one MCP call.
-- **Complete Browser Primitives:** First-class file uploads (`browser_upload`), native JS `alert`/`confirm`/`prompt` handling (`browser_dialog`), download tracking (`browser_downloads`), coordinate `x`/`y` targeting for `<canvas>`/WebGL/charts, and fuzzy tab search + tab-group management (`browser_tabs(action="search"|"groups")`).
+## What it does
 
-### 3. Work Quietly in the Background — Zero Annoyance
-- **Zero-Focus-Steal Background Mode:** Capture inactive tabs (`browser_screenshot(background=true)`) and run multi-agent tasks in the dedicated purple **Antigravity** tab group without yanking your active window or interrupting what you're doing.
-- **Ephemeral CDP Auto-Detach + 30s Idle Timer:** Standard browsing never attaches `chrome.debugger`. One-shot `trusted: true` actions (`click`, `type`, `hover`, `drag`, `eval`, `upload`, `fullPage` screenshots) detach immediately in `finally`, while `console`/`network`/`cdp` sessions auto-detach after 30s of inactivity.
-- **Per-Agent Session Isolation + Direct-CDP Fallback:** Multiple concurrent Antigravity chats share `127.0.0.1:18792` with isolated `clientId` snapshot diff baselines, advisory tab leases, JSONL action traces, and optional Direct-CDP fallback (`127.0.0.1:9222`) when available.
+### Page reading and element discovery
 
-### 4. Built-In Security & Prompt-Injection Defense
-- **Prompt-Injection Firewall:** Deterministically strips invisible Unicode tag/bidi/zero-width characters, drops micro-font/offscreen/same-color camouflaged DOM text, flags suspicious imperative payloads and bloated `aria-label`s with `_securityWarning` spotlighting metadata, and tracks blocked threats in the live **Shield** badge.
-- **Human-in-the-Loop Confirmation Gate:** Toggle **Confirm High-Risk Actions** to automatically pause before checkout/payment buttons, account deletions, or password/credit-card fills and surface a 1-click **Approve / Deny** alert right in the extension UI.
-- **Hard Guardrails:** Loopback-only binding (`127.0.0.1`), timing-safe 256-bit shared token, anti-CSWSH `Origin` rejection (`HTTP 403`), **Protected Domains** denylist, **Tab Control Scope** (`All Tabs` / `Group Only` / `Active Tab`), and instant **Pause** kill switch.
+- **Closed Shadow DOM and iframe traversal.** The content script calls `chrome.dom.openOrClosedShadowRoot()` to inspect closed Web Components and indexes subframe elements as `[f<frameId>:<ref>]` without attaching `chrome.debugger`.
+- **Self-healing element references.** Each `[ref]` stores a semantic fingerprint containing its role, label, `data-testid`, id, name, placeholder, and container label. When a frontend framework remounts a button between turns, the engine matches the fingerprint and completes the click in under 3 ms instead of throwing a stale reference error.
+- **Container context and ARIA state.** Snapshots add a short container prefix like `[ctx: "edge-gateway-v3"]` when duplicate buttons share a label, and report `required`, `readonly`, `invalid`, `busy`, `pressed`, `current`, `covered`, and `file-input` states.
+- **Markdown extraction.** `browser_read_page(mode="markdown")` isolates the main article or `<main>` block, strips navigation and footer noise, and formats headings, lists, code blocks, links, and tables as Markdown. This cuts reading tokens by 60 to 80 percent compared to raw text dumps.
+- **Accessibility tree snapshots and micro-diffs.** `browser_snapshot(mode="axtree")` queries `Accessibility.getFullAXTree` for canvas apps and Google Docs. Enabling Auto Micro-Diff returns compact `+added` and `-removed` element deltas inside click and type responses so the agent skips extra snapshot turns.
 
----
+### WebMCP, replayable flows, and browser actions
+
+- **WebMCP discovery and execution.** Snapshots detect imperative tools exposed on `navigator.modelContext` or `document.modelContext` as well as declarative `<form toolname="...">` elements. `browser_webmcp` lists and invokes those tools with typed JSON arguments.
+- **Saved flows and authenticated fetch.** Record steps from the extension panel or save `browser_batch` workflows and discovered API endpoints (`browser_network(action="discover")`) into `~/.antigravity-chrome/flows/` with `{{param}}` substitution. `browser_fetch` runs same-origin `fetch()` calls inside the tab using its active cookies and headers in under 20 ms.
+- **Single-call batching.** `browser_batch` runs up to 30 actions in one MCP call with mutation-based DOM settle waits, URL or text assertions, and an optional final snapshot.
+- **Files, dialogs, downloads, and coordinates.** `browser_upload` attaches local files to `<input type="file">`. `browser_dialog` handles `alert`, `confirm`, and `prompt` boxes before they block scripts. `browser_downloads` lists, waits for, and cancels downloads. `browser_click`, `browser_hover`, and `browser_scroll` accept `x` and `y` coordinates for `<canvas>` and chart widgets. `browser_tabs` supports fuzzy search across open tabs and tab group listing.
+
+### Quiet background operation
+
+- **Background screenshots without stealing focus.** When Background Mode is on, `browser_screenshot` captures inactive tabs via ephemeral CDP without switching your active window or tab.
+- **Ephemeral debugger detach.** One-shot CDP calls (`trusted` input, `upload`, `eval`, `fullPage` screenshots, `axtree`) detach `chrome.debugger` in `finally` as soon as they finish. Persistent `console`, `network`, and raw `cdp` sessions auto-detach after 30 seconds of inactivity.
+- **Multi-agent isolation and direct CDP fallback.** Concurrent MCP clients share `127.0.0.1:18792`, each receiving its own `clientId` snapshot diff history, tab lease tracking, and JSONL trace entries in `~/.antigravity-chrome/traces/`. If Chrome or Brave runs with `--remote-debugging-port=9222`, `useDirectCdp=true` can fall back to port `9222` directly.
+
+### Security and prompt-injection defense
+
+- **Prompt-injection firewall.** Before page text returns to the model, the content script strips invisible Unicode tag, bidi, and zero-width characters, drops micro-font, offscreen, and same-color camouflaged text nodes, and flags suspicious instruction patterns with a `_securityWarning` field and a live Shield counter in the panel.
+- **High-risk approval gate.** When Confirm High-Risk Actions is enabled, clicks on payment, checkout, or account-deletion buttons and typing into password or credit-card fields pause and show an inline Approve or Deny card in the extension popup and side panel.
+- **Localhost boundaries and user controls.** The hub binds strictly to `127.0.0.1`, verifies a 256-bit shared token with `crypto.timingSafeEqual`, and rejects `http://` or `https://` WebSocket origins with HTTP `403`. Users can pause automation in one click, lock agents to the purple Antigravity tab group or the active tab, block sensitive hostnames in Protected Domains, and turn JavaScript evaluation off.
 
 ## Comparison
 
-| Capability | Standard CDP MCP | Typical Browser Extension MCP | **Antigravity Chrome Connector v3.0** |
+| Capability | Standard CDP MCP | Typical extension MCP | Antigravity Chrome Connector v3.0 |
 | :--- | :---: | :---: | :---: |
-| Uses your real logged-in Chrome / Brave profile | Requires remote debug flag | Yes | **Yes (zero flags required)** |
-| Banner-free normal browsing & ephemeral CDP | No (always shows banner) | Partial | **Yes (ephemeral auto-detach + 30s idle)** |
-| Closed Shadow DOM + iframes + AXTree mode | Partial | Open Shadow only | **Yes (Closed Shadow + `[f<id>:<ref>]` + AXTree)** |
-| Self-healing refs across SPA remounts | No | No | **Yes (`<3 ms` semantic fingerprint healing)** |
-| Clean Markdown reading + Auto Micro-Diffs | No | No | **Yes (60–90% fewer tokens)** |
-| WebMCP discovery & direct tool calls | No | No | **Yes (`browser_webmcp`)** |
-| Replayable Flows + Same-Origin API Fetch | No | No | **Yes (`browser_flow` + `browser_fetch` + Record UI)** |
-| Zero-focus-steal screenshots + SoM v2 | Partial | No | **Yes (`background=true`, cross-frame `annotate=true`)** |
-| Prompt-Injection Firewall + HITL Approval Gate | No | No | **Yes (Firewall + Approve/Deny UI)** |
-| Multi-agent session isolation + Direct-CDP fallback | No (port lock) | Limited | **Yes (per-client Hub + optional `9222` fallback)** |
-
----
+| Uses your logged-in Chrome or Brave profile | Requires remote debug flag | Yes | Yes, zero flags required |
+| Banner-free normal browsing and ephemeral CDP | No | Partial | Yes, immediate detach and 30s idle timer |
+| Closed Shadow DOM, iframes, and AXTree mode | Partial | Open Shadow only | Yes, Closed Shadow, `[f<id>:<ref>]`, and AXTree |
+| Self-healing refs after SPA remounts | No | No | Yes, under 3 ms semantic matching |
+| Markdown extraction and Auto Micro-Diffs | No | No | Yes, 60 to 90 percent fewer tokens |
+| WebMCP discovery and invocation | No | No | Yes (`browser_webmcp`) |
+| Replayable flows and authenticated fetch | No | No | Yes (`browser_flow`, `browser_fetch`, Record UI) |
+| Background screenshots and Set-of-Marks v2 | Partial | No | Yes (`background=true`, cross-frame `annotate=true`) |
+| Prompt-injection firewall and approval gate | No | No | Yes (firewall and inline Approve or Deny UI) |
+| Concurrent agent isolation and direct CDP fallback | No | Limited | Yes (per-client hub and optional port 9222) |
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    AG1["Antigravity Session 1\n(MCP stdio · 27 tools)"] --> HUB
-    AG2["Antigravity Session 2\n(MCP stdio · 27 tools)"] --> HUB
-    HUB["Localhost WS Hub\n127.0.0.1:18792\n(256-bit token + Origin guard\nper-client isolation)"] <--> EXT["Chrome/Brave MV3 Worker\n(background.js · HITL Gate)"]
-    HUB <--> STORE["Flows & Traces Store\n(~/.antigravity-chrome/)"]
-    HUB -.->|"Optional useDirectCdp"| DCDP["Direct-CDP Fallback\n(127.0.0.1:9222)"]
-    EXT -->|"Banner-free fast path"| ENG["On-Demand Content Engine\n(Closed Shadow + iframes + Self-Heal\nSoM v2 + WebMCP + Injection Firewall)"]
-    EXT -->|"Ephemeral CDP (30s idle)"| CDP["chrome.debugger\n(AXTree, upload, trusted input,\nconsole, network, background capture)"]
-    EXT <--> UI["Popup & Side Panel UI\n(Approvals, Record Flow, Shield,\nPause, Scope, Domains, Live Log)"]
+    AG1["AI Client 1 (MCP stdio, 27 tools)"] --> HUB
+    AG2["AI Client 2 (MCP stdio, 27 tools)"] --> HUB
+    HUB["Localhost WS Hub 127.0.0.1:18792 (256-bit token, Origin guard, 6-digit pairing)"] <--> EXT["Chrome and Brave MV3 Worker (background.js)"]
+    HUB <--> STORE["Flows and Traces (~/.antigravity-chrome/)"]
+    HUB -.->|"Optional useDirectCdp"| DCDP["Direct CDP Fallback (127.0.0.1:9222)"]
+    EXT -->|"Banner-free path"| ENG["Content Engine (Closed Shadow, iframes, self-heal, SoM v2, WebMCP, firewall)"]
+    EXT -->|"Ephemeral CDP (30s idle)"| CDP["chrome.debugger (AXTree, upload, eval, console, network, background capture)"]
+    EXT <--> UI["Popup and Side Panel (Pairing, Approvals, Record Flow, Shield, Pause, Scope, Domains)"]
 ```
 
----
+## Quick start
 
-## 60-Second Quickstart (Chrome & Brave)
+### Option 1: Zero-clone install with npx and 6-digit pairing
+
+1. Install the extension from the [latest GitHub Release zip](https://github.com/TPZZ759/antigravity-chrome-connector/releases) (or Chrome Web Store once listed) by loading it in `chrome://extensions` or `brave://extensions`.
+2. Add the MCP server to your AI client config:
+
+```json
+{
+  "mcpServers": {
+    "antigravity-chrome": {
+      "command": "npx",
+      "args": ["-y", "antigravity-chrome-connector"]
+    }
+  }
+}
+```
+
+3. Pair the extension with your local hub once:
+
+```bash
+npx -y antigravity-chrome-connector pair
+```
+
+4. Enter the 6-digit code in the Antigravity Chrome Connector popup and click Pair. The badge turns green (`ON`).
+
+### Option 2: Clone and run from source
 
 ```bash
 git clone https://github.com/TPZZ759/antigravity-chrome-connector.git
@@ -105,50 +128,33 @@ npm install
 npm run setup
 ```
 
-`npm run setup` automatically:
-1. Generates a unique 256-bit auth token in `~/.antigravity-chrome/config.json` and writes the gitignored `extension/bridge.config.json`.
-2. Generates the extension icons (`16`/`32`/`48`/`128` px).
-3. Registers `antigravity-chrome` in Antigravity's `~/.gemini/config/mcp_config.json` (pass `--client claude` or `--client cursor` for Claude Code / Cursor).
-4. Installs the companion Antigravity skill to `~/.gemini/config/skills/antigravity-chrome/SKILL.md`.
+`npm run setup` generates a 256-bit auth token in `~/.antigravity-chrome/config.json`, writes the gitignored `extension/bridge.config.json`, builds the icons, registers `antigravity-chrome` in Antigravity (pass `--client claude` or `--client cursor` for other clients), and installs the companion skill file. Load the `extension/` folder unpacked in `chrome://extensions` or `brave://extensions`.
 
-Then load the extension once in **Chrome** (`chrome://extensions`) or **Brave** (`brave://extensions`):
-1. Enable **Developer mode** (top right).
-2. Click **Load unpacked** and select the `extension/` folder inside this repo.
-3. Pin **Antigravity Chrome Connector** to your toolbar and refresh MCP servers in your AI client — the badge turns green **`ON`** automatically.
+### Optional Chrome and Brave launch flags
 
-> **Chrome / Brave Pro Tip (Hide the Debugger Infobar Permanently):**
-> Standard actions never attach `chrome.debugger`, and ephemeral CDP auto-detaches immediately. If you also want the browser's `"started debugging this browser"` infobar suppressed even during long `console`/`network` captures, add this flag to your Chrome or Brave shortcut:
-> ```bash
-> --silent-debugger-extension-api
-> ```
-> To also enable optional Direct-CDP fallback (`useDirectCdp=true`), include `--remote-debugging-port=9222`.
+Normal browsing and DOM actions never trigger the `"started debugging this browser"` infobar. If you want Chrome or Brave to hide that infobar even during active `console`, `network`, or `axtree` CDP sessions, add `--silent-debugger-extension-api` to your browser shortcut target. Add `--remote-debugging-port=9222` as well if you want the optional Direct-CDP fallback (`useDirectCdp=true`).
 
----
-
-## MCP Tool Catalog (27 Tools)
+## Tool catalog (27 tools)
 
 | Category | Tools |
 | :--- | :--- |
-| **Session & Tabs (3)** | `browser_status`, `browser_tabs` (`list`, `open`, `close`, `focus`, `reload`, `group`, `search`, `groups`), `browser_navigate` |
-| **Reading, Discovery & Visuals (4)** | `browser_snapshot` (`diff`, `mode="axtree"`, `includeFrames`, `viewportOnly`, Closed Shadow DOM, self-healing refs, WebMCP detection), `browser_find` (`query`, `role`, `container`, `selector`), `browser_read_page` (`markdown`/`text`/`links`/`tables`/`forms`/`html`), `browser_screenshot` (`background=true`, `annotate=true` SoM v2, `fullPage`, `useDirectCdp`) |
-| **Interaction & Batching (9)** | `browser_click` (`ref` or `x`/`y`, `trusted`, `microDiff`), `browser_hover` (`ref` or `x`/`y`), `browser_drag` (refs or coordinates), `browser_type` (`trusted`, `microDiff`), `browser_select` (native `<select>` + ARIA combobox), `browser_press_key`, `browser_scroll` (`ref` or `x`/`y`), `browser_wait`, `browser_batch` (up to 30 steps + smart settle + assertions) |
-| **Browser Primitives (3)** | `browser_upload` (native `<input type="file">`), `browser_dialog` (`arm`/`handle`/`status`), `browser_downloads` (`list`/`wait`/`cancel`) |
-| **WebMCP, Flows & APIs (3)** | `browser_webmcp` (`list`, `call`), `browser_flow` (`save`, `list`, `get`, `run`, `delete`, `from_recording`, `traces`), `browser_fetch` (authenticated same-origin API requests) |
-| **Inspection & Ephemeral CDP (5)** | `browser_eval`, `browser_storage`, `browser_console`, `browser_network` (`start`, `list`, `body`, `clear`, `discover`), `browser_cdp` (`send`, `detach`, `detach_all`, `useDirectCdp`) |
+| Session and tabs (3) | `browser_status`, `browser_tabs` (`list`, `open`, `close`, `focus`, `reload`, `group`, `search`, `groups`), `browser_navigate` |
+| Reading, discovery, and visuals (4) | `browser_snapshot` (`diff`, `mode="axtree"`, `includeFrames`, `viewportOnly`), `browser_find` (`query`, `role`, `container`, `selector`), `browser_read_page` (`markdown`, `text`, `links`, `tables`, `forms`, `html`), `browser_screenshot` (`background=true`, `annotate=true`, `fullPage`, `useDirectCdp`) |
+| Interaction and batching (9) | `browser_click`, `browser_hover`, `browser_drag`, `browser_type`, `browser_select`, `browser_press_key`, `browser_scroll`, `browser_wait`, `browser_batch` |
+| Files, dialogs, and downloads (3) | `browser_upload`, `browser_dialog` (`arm`, `handle`, `status`), `browser_downloads` (`list`, `wait`, `cancel`) |
+| WebMCP, flows, and APIs (3) | `browser_webmcp` (`list`, `call`), `browser_flow` (`save`, `list`, `get`, `run`, `delete`, `from_recording`, `traces`), `browser_fetch` |
+| Inspection and ephemeral CDP (5) | `browser_eval`, `browser_storage`, `browser_console`, `browser_network` (`start`, `list`, `body`, `clear`, `discover`), `browser_cdp` (`send`, `detach`, `detach_all`, `useDirectCdp`) |
 
----
-
-## Verification
+## Packaging and verification
 
 ```bash
 npm run verify
+npm run pack:cws
 ```
 
-Runs:
-1. Syntax validation (`node --check`) across all 12 JS/MJS files, MV3 manifest v3.0.0 & permission checks, icon verification, and `.gitignore` secret hygiene checks.
-2. Isolated unit tests for `server/flows.mjs` (save/list/filter/interpolate/traces/delete) and `server/cdp-fallback.mjs` (probe, target lookup, direct CDP command, background screenshot).
-3. Live Hub security checks (`HTTP 403` on untrusted web `Origin`, `HTTP 401` on invalid token, per-client `clientId` isolation).
-4. Dual concurrent MCP stdio clients testing all **27 tools**, prompt-injection `_securityWarning` spotlighting, and full `browser_flow` lifecycle end-to-end.
+`npm run verify` checks syntax across all 12 JavaScript files, verifies MV3 manifest and CSP compliance (zero `eval` or `new Function` in `extension/`), runs unit tests for `server/flows.mjs` and `server/cdp-fallback.mjs`, tests Hub security (`403` on web origins, `401` on invalid tokens, single-use 6-digit pairing), and runs two concurrent MCP clients across all 27 tools.
+
+`npm run pack:cws` builds a clean Chrome Web Store zip in `dist/` with `bridge.config.json` excluded. See [PRIVACY.md](PRIVACY.md) and [docs/CWS_SUBMISSION.md](docs/CWS_SUBMISSION.md) for store submission details.
 
 ## License
 

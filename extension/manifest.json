@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Antigravity Chrome Connector",
   "version": "3.0.0",
-  "description": "Ultra-fast browser automation with Closed Shadow DOM, Self-Healing Refs, WebMCP, Prompt-Injection Firewall, Zero-Focus-Steal Background Mode, and Flows for Google Antigravity.",
+  "description": "Local MCP bridge for Chrome and Brave with Closed Shadow DOM, self-healing refs, WebMCP, flows, and a prompt-injection firewall.",
   "permissions": [
     "tabs",
     "tabGroups",

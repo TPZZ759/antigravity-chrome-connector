@@ -1,3 +1,4 @@
+import crypto from "node:crypto";
 import http from "node:http";
 import { WebSocketServer } from "ws";
 import { ensureConfig, isAllowedOrigin, verifyToken } from "./config.mjs";
@@ -123,15 +124,63 @@ function broadcastHubStatus() {
   }
 }
 
-const server = http.createServer((req, res) => {
+let activePairing = null; // { code: "123456", display: "123-456", expiresAt: number, attempts: number }
+
+function readJsonBody(req, maxBytes = 8192) {
+  return new Promise((resolve, reject) => {
+    let raw = "";
+    req.on("data", (chunk) => {
+      raw += chunk.toString("utf8");
+      if (raw.length > maxBytes) {
+        reject(new Error("Payload too large"));
+        req.destroy();
+      }
+    });
+    req.on("end", () => {
+      if (!raw.trim()) return resolve({});
+      try {
+        resolve(JSON.parse(raw));
+      } catch {
+        reject(new Error("Invalid JSON body"));
+      }
+    });
+    req.on("error", reject);
+  });
+}
+
+function sendJson(res, statusCode, body, originHeader) {
+  const headers = { "Content-Type": "application/json" };
+  if (originHeader && originHeader.startsWith("chrome-extension://")) {
+    headers["Access-Control-Allow-Origin"] = originHeader;
+    headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+    headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+  }
+  res.writeHead(statusCode, headers);
+  res.end(JSON.stringify(body));
+}
+
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", `http://${HOST}:${PORT}`);
+  const origin = req.headers.origin;
+
+  if (req.method === "OPTIONS") {
+    if (!isAllowedOrigin(origin)) {
+      res.writeHead(403);
+      res.end();
+      return;
+    }
+    sendJson(res, 204, {}, origin);
+    return;
+  }
+
   if (req.method === "GET" && url.pathname === "/health") {
     const extConnected = Boolean(
       extensionSocket && extensionSocket.readyState === extensionSocket.OPEN,
     );
-    res.writeHead(200, { "Content-Type": "application/json" });
-    res.end(
-      JSON.stringify({
+    sendJson(
+      res,
+      200,
+      {
         ok: true,
         version: HUB_VERSION,
         pid: process.pid,
@@ -139,12 +188,87 @@ const server = http.createServer((req, res) => {
         extensionConnected: extConnected,
         clientCount: mcpClients.size,
         uptimeSec: Math.round(process.uptime()),
-      }),
+      },
+      origin,
     );
     return;
   }
-  res.writeHead(404, { "Content-Type": "application/json" });
-  res.end(JSON.stringify({ ok: false, error: "Not found" }));
+
+  if (req.method === "POST" && url.pathname === "/pair/start") {
+    // Only local CLI (no Origin header) with valid Bearer token may mint a pairing code
+    const authHeader = req.headers.authorization || "";
+    const bearer = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : "";
+    if (origin || !verifyToken(bearer, TOKEN)) {
+      sendJson(res, origin ? 403 : 401, { ok: false, error: "Unauthorized pairing start" });
+      return;
+    }
+    const digits = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    const display = `${digits.slice(0, 3)}-${digits.slice(3)}`;
+    activePairing = {
+      code: digits,
+      display,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      attempts: 0,
+    };
+    recordEvent({ kind: "pairing_started" });
+    sendJson(res, 200, {
+      ok: true,
+      code: display,
+      wsUrl: `ws://${HOST}:${PORT}`,
+      expiresInSec: 300,
+    });
+    return;
+  }
+
+  if (req.method === "POST" && url.pathname === "/pair/exchange") {
+    if (!isAllowedOrigin(origin)) {
+      sendJson(res, 403, { ok: false, error: "Forbidden origin" });
+      return;
+    }
+    let body;
+    try {
+      body = await readJsonBody(req);
+    } catch (err) {
+      sendJson(res, 400, { ok: false, error: err.message }, origin);
+      return;
+    }
+    if (!activePairing || Date.now() > activePairing.expiresAt) {
+      activePairing = null;
+      sendJson(
+        res,
+        401,
+        { ok: false, error: "No active pairing code. Run 'npx antigravity-chrome-connector pair' first." },
+        origin,
+      );
+      return;
+    }
+    const provided = String(body?.code || "").replace(/[^0-9]/g, "");
+    if (!verifyToken(provided, activePairing.code)) {
+      activePairing.attempts += 1;
+      if (activePairing.attempts >= 5) {
+        activePairing = null;
+        sendJson(res, 401, { ok: false, error: "Too many failed attempts. Generate a new code." }, origin);
+        return;
+      }
+      sendJson(res, 401, { ok: false, error: "Invalid pairing code." }, origin);
+      return;
+    }
+    activePairing = null;
+    recordEvent({ kind: "pairing_completed", origin: origin || "local" });
+    sendJson(
+      res,
+      200,
+      {
+        ok: true,
+        wsUrl: `ws://${HOST}:${PORT}`,
+        token: TOKEN,
+      },
+      origin,
+    );
+    return;
+  }
+
+  sendJson(res, 404, { ok: false, error: "Not found" }, origin);
 });
 
 const wss = new WebSocketServer({

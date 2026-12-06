@@ -54,6 +54,16 @@
         </div>
       </section>
 
+      <section class="card pair-card hidden" id="pairCard">
+        <div class="section-title">Pair with Local Hub</div>
+        <p class="pair-hint">Run <code>npx antigravity-chrome-connector pair</code> and enter the 6-digit code.</p>
+        <form id="pairForm" class="inline-form">
+          <input id="pairCodeInput" type="text" inputmode="numeric" maxlength="7" placeholder="123-456" autocomplete="off" />
+          <button type="submit" id="pairSubmitBtn" class="btn btn-primary btn-small">Pair</button>
+        </form>
+        <div id="pairStatus" class="pair-status hidden"></div>
+      </section>
+
       <section class="card confirm-card hidden" id="confirmCard" aria-live="polite">
         <div class="confirm-header">
           <div class="confirm-title">

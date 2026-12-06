@@ -1,4 +1,5 @@
 node_modules/
+dist/
 extension/bridge.config.json
 extension/config.local.js
 *.pem
